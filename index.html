@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Rhythm Recall</title>
+  <link href="https://cdn.jsdelivr.net/npm/@picocss/pico@1/css/pico.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+<img id="customCursor" src="mouse_cursor_600 (1).png" style="
+  position: fixed;
+  z-index: 9999;
+  pointer-events: none;
+  display: block;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+">
+
+<!-- スタート画面 -->
+<div id="startScreen">
+  <!-- ロゴ（初期は空か透明） -->
+  <img id="startLogo" src="" alt="">
+  <!-- Press Z -->
+  <img id="pressZ" src="press z.png" alt="Press Z">
+  <div id="flashOverlay"></div>
+</div>
+
+<div id="blackScreen" style="
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: black;
+  z-index: 9999;
+  display: none;
+"></div>
+
+<div id="nowLoading" style="
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    z-index: 10000;
+    display: none;
+    text-align: center;
+">
+    <img src="Pixelart-091-NowLoading.gif" alt="Now Loading" />
+    
+    <!-- ▼ ここにバーを追加 -->
+    <div id="loadingBarContainer">
+        <div id="loadingBar"></div>
+    </div>
+</div>
+
+<!-- Sans アニメーション表示用 -->
+<div id="sansLoading" style="
+    position: absolute; 
+    top: 50%; 
+    left: 60%; 
+    transform: translate(-50%, -50%);
+    display: none; 
+    z-index: 10001;">
+</div>
+
+    <!-- ▼ 追加：ゲーム全体のラッパー -->
+    <div id="gameWrapper">
+      <!-- ▼ ここにあなたのゲーム要素を全て入れる（そのまま移動） -->
+      <!-- スコア表示 -->
+      <div id="scoreDisplay" class="score">
+        <img src="0.png" alt="0" />
+        <img src="0.png" alt="0" />
+        <img src="0.png" alt="0" />
+        <img src="0.png" alt="0" />
+        <img src="0.png" alt="0" />
+        <img src="0.png" alt="0" />
+      </div>
+  
+      <!-- コンボ -->
+      <div id="comboDisplay" class="combo">
+        <img src="0.png" alt="0" />
+        <img src="0.png" alt="0" />
+        <img src="0.png" alt="0" />
+      </div>
+  
+      <!-- 判定 -->
+      <div id="judgementDisplay" class="judgement">
+        <img src="Perfect.png" alt="Perfect" />
+      </div>
+
+      <!-- タイマー -->
+      <div id="timeDisplay" class="score" style="top: 20px; left: 20px;">
+        <img src="0.png" alt="0" />
+        <img src="0.png" alt="0" />
+        <img src="0.png" alt="0" />
+        <img src="slash.png" alt="/" />
+        <img src="0.png" alt="0" />
+        <img src="0.png" alt="0" />
+      </div>
+  
+      <!-- ゲームボックス -->
+      <div class="container" id="box">
+
+        <div id="boneContainer"></div>
+        <img src="Soul.png" alt="ソウル" id="soul" />
+        <img src="赤盾.png" alt="盾" id="shield" />
+        <img src="青盾.png" alt="青盾" id="blueShield" />
+      </div>
+  
+      <!-- HPバー -->
+      <div id="hpContainer">
+        <div id="hpBar">
+          <div id="hpFill"></div>
+          <div id="hpLost"></div>
+        </div>
+        <div id="hpText">
+          <img src="digit9.png">
+          <img src="digit0.png">
+          <img src="slash.png">
+          <img src="digit1.png">
+          <img src="digit0.png">
+          <img src="digit0.png">
+        </div>
+      </div>
+
+      <!-- 結果画面 -->
+<div id="resultScreen" class="hidden">
+    <!-- ゲームオーバー画像 -->
+  <img src="122103.png" alt="ゲームオーバー" id="gameOverImage" />
+  <div id="resultScore" class="flex">
+    <img src="score.png" alt="Score" class="score-label">
+    <div id="scoreDigits" class="flex"></div>
+  </div>
+
+  <div id="resultCombo" class="flex">
+    <img src="combo.png" alt="Combo" class="score-label">
+    <div id="comboDigits" class="flex"></div>
+  </div>
+
+ <!-- リセットボタンを画像に変更 -->
+<button id="retryButton" class="menu-button">
+  <img src="UT__RESET.png" alt="リセット" id="retryImg">
+</button>
+</div>
+
+  <!-- ホーム画面 -->
+<div id="homeScreen">
+  <!-- ホームBGM -->
+<audio id="homeBGM" src="スタートメニュー.mp3" loop></audio>
+  <img src="ロゴ.png" alt="Rhythm Recall" id="titleLogo">
+  
+<!-- 曲選択メニュー -->
+<img src="select.png" alt="曲を選択してください" style="display:block; width:150px; height:auto; margin-bottom:10px;">
+<select id="songSelect">
+  <option value="megalovania">Megalovania</option>
+  <option value="theWorldRevolving">THE WORLD REVOLVING</option>
+  <!-- 将来ここに他の曲を追加可能 -->
+</select>
+
+  <!-- ゲーム開始ボタン -->
+<button id="startButton" class="menu-button">
+  <img src="at first2.png" alt="スタート" id="startImg">
+</button>
+
+    <!-- ✅ デバッグモード切替ボタン（HOME専用） -->
+  <img id="debugButton" src="DEBUG.png" 
+       style="width:100px; margin-top:20px; cursor:pointer; display:block;">
+
+       <!-- デバッグラベル画像（最初は非表示） -->
+<img id="debugLabel" src="DEBUG2.png" 
+     style="display:none; margin-top:20px; width:120px;"
+     class="blink">
+
+</div>
+
+<audio id="bgm" src="Megalovania.mp3"></audio>
+
+      <!-- スクリプト -->
+      <script src="script.js"></script>
+    </div>
+  </body>
+  
+</html>

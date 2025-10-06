@@ -1,0 +1,608 @@
+/* ==================== 全体ラッパー（800x600 基準） ==================== */
+#gameWrapper {
+  width: 1000px;
+  height: 1000px;
+  position: relative;
+  transform: scale(1);
+  transform-origin: center center; /* ← top left から変更 */
+  overflow: hidden;
+  background: #1c1c1c;
+  box-sizing: border-box;
+  margin: 0;
+}
+
+/* ギミック用：#gameWrapper の変形を滑らかにする */
+#gameWrapper {
+  transition: transform 0.5s ease; /* 回転・拡大・縮小のアニメーション */
+}
+
+/* ==================== body（#gameWrapper を中央配置） ==================== */
+body {
+  background-color: #111;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  height: 100vh;
+  margin: 0;
+  font-family: 'Arial', sans-serif;
+  overflow: hidden; /* ← 追加：下の白い部分を消す */
+}
+
+/* ==================== 共通：UI（wrapper 内は absolute） ==================== */
+.score {                 /* score / time の共通クラス */
+  position: absolute;
+  display: flex;
+  gap: 2px;
+  z-index: 10;
+}
+.score img {
+  width: 20px;
+  height: auto;
+  image-rendering: pixelated;
+}
+
+/* スコア（右上） */
+#scoreDisplay {
+  top: 20px;
+  right: 20px;
+  display: none; /* 表示は JS で制御 */
+}
+
+/* タイマー（左上） */
+#timeDisplay {
+  top: 20px;
+  left: 20px;
+  display: none;
+  z-index: 10;
+}
+
+/* HP（下中央） */
+#hpContainer {
+  position: absolute;
+  bottom: 200px;          /* wrapper基準で調整 */
+  left: 50%;
+  transform: translateX(-50%);
+  display: none;         /* JSで表示 */
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  z-index: 10;
+  max-width: 90%;
+}
+
+/* HPテキスト内の画像 */
+#hpText img {
+  height: 20px;
+  width: 12px;
+  image-rendering: pixelated;
+  margin-right: 1px;
+}
+
+/* HPバー */
+#hpBar {
+  width: 200px;
+  height: 20px;
+  background-color: black;
+  position: relative;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+#hpFill {
+  position: absolute;
+  height: 100%;
+  left: 0;
+  top: 0;
+  background-color: yellow;
+  transition: width 0.3s ease;
+  z-index: 2;
+}
+#hpLost {
+  position: absolute;
+  height: 100%;
+  right: 0;
+  top: 0;
+  background-color: red;
+  transition: width 0.3s ease;
+  z-index: 1;
+}
+
+/* ==================== コンボ表示（右側） ==================== */
+.combo {
+  position: absolute;
+  top: 200px;
+  right: 250px;
+  display: none;
+  gap: 4px;
+  z-index: 10;
+}
+.combo img {
+  width: 30px;
+  height: auto;
+  image-rendering: pixelated;
+}
+#comboDisplay {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  display: flex;
+}
+#comboDisplay.show { opacity: 1; }
+
+/* ==================== 判定表示（右寄せ） ==================== */
+.judgement {
+  position: absolute;
+  top: 200px;
+  right: 40px;
+  display: none;
+  z-index: 10;
+}
+.judgement img {
+  width: 200px;
+  height: auto;
+  image-rendering: pixelated;
+}
+#judgementDisplay {
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  display: block; /* 枠は常にある */
+}
+#judgementDisplay.show { opacity: 1; }
+
+/* ==================== ゲームボックス（中央に固定） ==================== */
+.container {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 300px;
+  height: 300px;
+  border: 5px solid #fff;
+  display: none;
+  justify-content: center;
+  align-items: center;
+  background-color: #222;
+  overflow: visible;
+  transition: width 1s ease, height 1s ease;
+  box-sizing: border-box;
+}
+.container.active { display: flex; }
+
+/* ソウル・盾（container 内での絶対配置） */
+/* 通常モード */
+#soul {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 30px;
+  height: auto;
+  image-rendering: pixelated;
+  transform: translate(-50%, -50%);
+  z-index: 2;
+}
+
+/* dodge モード */
+#soul.dodge {
+  transform: none; /* transform を無効化 */
+  top: 0;
+  left: 0;
+}
+
+#shield, #blueShield {
+  position: absolute;
+  width: 50px; /* 例 */
+  height: 50px; /* 例 */
+  z-index: 1;
+}
+
+
+#shield, #blueShield {
+  position: absolute;
+  width: 80px;
+  height: auto;
+  image-rendering: pixelated;
+  z-index: 3;
+  cursor: default;
+  transition: top 0.3s ease, left 0.3s ease, transform 0.3s ease;
+  transform-origin: center center;
+  display: none;
+}
+#blueShield { z-index: 4; }
+
+/* 弾（projectile） */
+.projectile {
+  position: absolute;
+  width: 30px;
+  height: 30px;
+  image-rendering: pixelated;
+  z-index: 1;
+  transform-origin: center center;
+}
+.projectile.gaster { width: 400px; height: auto; z-index: 10; }
+/* beam系 */
+.beam-wrapper { position: absolute; transform-origin: top center; z-index: 10; pointer-events: none; }
+.white-beam {
+width: 26px;
+height: 500px;
+background: linear-gradient(
+  90deg,
+  rgba(0, 180, 255, 0) 0%,
+  rgba(200, 240, 255, 0.9) 40%,
+  rgba(255, 255, 255, 1) 50%,
+  rgba(200, 240, 255, 0.9) 60%,
+  rgba(0, 180, 255, 0) 100%
+);
+filter: drop-shadow(0 0 20px rgba(0, 200, 255, 1))
+        drop-shadow(0 0 40px rgba(0, 150, 255, 0.8))
+        drop-shadow(0 0 60px rgba(0, 120, 255, 0.6));
+border-radius: 15px;
+pointer-events: none;
+animation: beamPulse 0.35s infinite alternate;
+}
+
+@keyframes beamPulse {
+from {
+  filter: drop-shadow(0 0 15px rgba(0, 200, 255, 1))
+          drop-shadow(0 0 30px rgba(0, 160, 255, 0.9))
+          drop-shadow(0 0 50px rgba(0, 120, 255, 0.7));
+  opacity: 0.85;
+}
+to {
+  filter: drop-shadow(0 0 25px rgba(0, 220, 255, 1))
+          drop-shadow(0 0 50px rgba(0, 180, 255, 0.95))
+          drop-shadow(0 0 80px rgba(0, 140, 255, 0.8));
+  opacity: 1;
+}
+}
+
+/* Gaster用未来的レーザー */
+.gaster-beam {
+background: linear-gradient(
+  90deg,
+  rgba(0, 255, 255, 0.9),
+  rgba(0, 180, 255, 1),
+  rgba(0, 100, 255, 0.9)
+);
+box-shadow:
+  0 0 20px rgba(0, 200, 255, 0.9),
+  0 0 40px rgba(0, 150, 255, 0.7),
+  0 0 60px rgba(0, 255, 255, 0.5);
+border-radius: 8px;
+animation: beamPulse 0.15s infinite alternate;
+}
+
+/* Gaster Blaster ビームフェードアウト用 */
+.gaster-beam.fade-out {
+animation: beamFade 1.3s forwards;
+}
+
+@keyframes beamFade {
+from { opacity: 1; }
+to { opacity: 0; }
+}
+
+/* 盾エフェクト */
+.shield-effect-red, .shield-effect-blue {
+  position: absolute;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  transform: scale(0);
+  animation: shieldRipple 0.5s ease-out forwards;
+  pointer-events: none;
+  z-index: 100;
+}
+.shield-effect-red { background: rgba(255,0,0,0.5); }
+.shield-effect-blue { background: rgba(0,128,255,0.5); }
+@keyframes shieldRipple { to { transform: scale(3); opacity: 0; } }
+
+/* ボタン */
+button {
+  padding: 10px 20px;
+  background-color: #4CAF50;
+  border: none;
+  color: white;
+  font-size: 16px;
+  cursor: pointer;
+  border-radius: 5px;
+}
+button:hover { background-color: #45a049; }
+
+#startButton {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 1001;         /* UIより上に表示 */
+  display: block;       /* 非表示になっていないか確認 */
+}
+/* ==================== 結果画面（フルスクリーン版） ==================== */
+#resultScreen {
+position: absolute;
+top: 0;
+left: 0;
+width: 100%;
+height: 100%;
+background: rgba(0,0,0,0.99);
+display: flex;
+flex-direction: column;
+justify-content: center;
+align-items: center;
+color: white;
+z-index: 1000;
+}
+
+#resultScreen.hidden { display: none; }
+
+#resultScore, #resultCombo {
+display: flex;
+align-items: center;
+gap: 10px;
+margin-bottom: 20px;
+}
+
+#scoreDigits,
+#comboDigits {
+display: flex;
+gap: 10px; /* ← 数字同士の間隔を調整 */
+}
+
+#resultScore img.score-label,
+#resultCombo img.score-label {
+width: 120px;
+image-rendering: pixelated;
+}
+
+#scoreDigits img,
+#comboDigits img {
+width: 30px;
+image-rendering: pixelated;
+}
+
+#retryButton {
+border: none;
+padding: 0;
+background: none;
+cursor: pointer;
+display: inline-block;
+}
+
+#retryImg {
+width: 200px;           /* 適宜サイズ調整 */
+height: auto;
+image-rendering: pixelated; /* ピクセル補間OFFでくっきり */
+transition: transform 0.2s ease, opacity 0.2s ease;
+}
+
+#retryButton:hover #retryImg {
+content: url('UT__RESET3.png'); /* ホバー時に画像切替 */
+transform: scale(1.1);           /* 少し大きく */
+}
+
+#gameOverImage {
+display: block;
+margin: 0 auto 20px auto; /* 中央寄せ & 下に余白 */
+width: 500px; /* お好みで調整 */
+height: auto;
+}
+
+#customCursor {
+  position: absolute;
+  z-index: 9999;
+  pointer-events: none;
+  display: none;
+  width: 32px;
+  height: 32px;
+  transform: translate(-50%, -50%);
+}
+
+body, #box {
+cursor: none; /* ブラウザのカーソルを非表示にする */
+}
+
+#startButton, 
+#retryButton {
+cursor: none; /* 標準カーソルを消す */
+}
+
+#titleLogo {
+  width: 600px;       /* お好みで調整 */
+  height: auto;
+  display: block;
+  margin: 0 auto 20px auto; /* 中央寄せ＋下に余白 */
+}
+
+#startButton {
+  background: none;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* スタートボタン画像の基本設定 */
+#startButton img {
+  transition: transform 0.2s ease, content 0.2s ease; /* 拡大アニメと画像切替用 */
+  cursor: pointer;
+}
+
+/* ホバー時 */
+#startButton:hover img {
+  transform: scale(1.1); /* 10%拡大 */
+  content: url('at first.png'); /* 画像を切り替え */
+}
+
+/* ---------- ボーン（骨）スプライト ---------- */
+.bone {
+  width: auto !important;
+  height: auto !important;
+  max-width: none !important;
+  max-height: none !important;
+}
+
+#boneContainer {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden; /* 骨が枠外に出ない */
+  z-index: 1;       /* ソウルや盾より下 */
+}
+
+/* 画面全体＋スタート・リトライボタンでカーソルを消す */
+body, #gameContainer, #startButton, #retryButton {
+  cursor: none !important;
+}
+
+/* ==================== 背景フラッシュ ==================== */
+#gameWrapper.bg-flash {
+  animation: flash 1s ease-out;
+}
+
+@keyframes flash {
+  0%   { background-color: #ffffff; } /* 真っ白に光る */
+  100% { background-color: #1c1c1c; } /* 元の背景色に戻る */
+}
+
+.bg-line {
+  position: absolute;
+  background: white; /* デフォルト色 */
+  opacity: 1;
+  transition: opacity 0.5s ease;
+}
+
+.bg-line.vertical {
+  height: 100%; /* 画面全体に縦伸ばす */
+}
+
+.bg-line.horizontal {
+  width: 100%;  /* 画面全体に横伸ばす */
+}
+
+.bg-line.fade-out {
+  opacity: 0;
+}
+
+/* 警告マーク（警告.png を使う想定） */
+.warning-mark {
+  width: 40px;
+  height: 40px;
+  background-size: contain;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  filter: drop-shadow(0 0 8px rgba(180,0,200,0.8));
+}
+
+/* 斬撃（斬撃.png を使う想定） */
+.slash-attack {
+  width: 220px;
+  height: 40px;
+  background-size: cover;
+  background-repeat: no-repeat;
+  pointer-events: none;
+  transform-origin: center center;
+  filter: drop-shadow(0 0 14px rgba(200,100,255,0.9));
+}
+
+/* 点滅アニメーション */
+@keyframes blink {
+  0%   { opacity: 1; }
+  50%  { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.blink {
+  animation: blink 1s infinite;
+}
+
+@keyframes dark-flash {
+  0%   { opacity: 0; }
+  10%  { opacity: 1; }
+  90%  { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.screen-dark-flash {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: black;
+  pointer-events: none;
+  z-index: 9999;
+  animation: dark-flash linear forwards; /* ← 時間は JS 側で設定 */
+}
+
+#startScreen {
+  position: fixed;
+  top:0;
+  left:0;
+  width: 100%;
+  height: 100%;
+  background: black;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+}
+
+#startLogo {
+  width: 800px !important; /* GIFやロゴを大きく */
+  height: auto !important;
+  margin-bottom: 30px;
+  opacity: 1;
+}
+
+#pressZ {
+  width: 300px !important; /* Press Z も大きく */
+  height: auto !important;
+  animation: blink 3s infinite; /* 点滅スピードを遅く */
+}
+
+@keyframes fadeOut {
+  0%   { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 白フラッシュ用オーバーレイ */
+#flashOverlay {
+  position: fixed;
+  top:0; left:0;
+  width:100%; height:100%;
+  background-color: white;
+  opacity:0;
+  pointer-events:none;
+  z-index:10001;
+  transition: opacity 0.1s ease;
+}
+
+/* ロゴ拡大アニメーション */
+.flashScale {
+  transform: scale(1.3);  /* 好きな拡大率 */
+  transition: transform 0.5s ease;
+}
+
+#sansLoading img {
+    width: 100px;    /* 横幅を指定 */
+    height: auto;   /* 縦幅は自動で調整 */
+}
+
+#loadingWrapper {
+    transition: opacity 1s;
+}
+
+#loadingBarContainer {
+    width: 300px;       /* 横幅を大きく */
+    height: 20px;       /* 高さを大きく */
+    background: #555;
+    border: 2px solid #fff;
+    border-radius: 0;   /* 角を尖らせる */
+    margin: 10px auto 0 auto;
+    overflow: hidden;
+}
+
+#loadingBar {
+    width: 0%;
+    height: 100%;
+    background: #0f0;   /* 緑色 */
+    transition: width 0.1s linear; /* 動きは前のコード通り */
+}
